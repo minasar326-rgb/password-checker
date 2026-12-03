@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فاحص كلمات المرور | Password Auditor</title>
+<meta name="description" content="افحص قوة كلمة المرور وتحقق من ظهورها في التسريبات المعروفة - بخصوصية كاملة، كل التحليل على جهازك.">
+<style>
+:root{
+  --bg:#f4f7fb; --card:#ffffff; --ink:#16233b; --muted:#5b6b83; --line:#e3eaf3;
+  --accent:#1f6feb; --accent-soft:#e8f1fe;
+  --c0:#d93025; --c1:#e8710a; --c2:#f4b400; --c3:#2f9e44; --c4:#0b7a3b;
+  --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+  background:var(--bg); color:var(--ink);
+  min-height:100vh; display:flex; flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{width:100%;max-width:760px;margin:0 auto;padding:20px 16px 48px;flex:1}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 22px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem}
+.brand .logo{width:38px;height:38px;border-radius:11px;background:var(--accent-soft);display:grid;place-items:center;font-size:1.2rem}
+#langToggle{
+  border:1px solid var(--line);background:var(--card);color:var(--ink);
+  padding:8px 14px;border-radius:999px;font-size:.85rem;cursor:pointer;font-weight:600;
+  transition:background .15s;
+}
+#langToggle:hover{background:var(--accent-soft)}
+.hero{text-align:center;padding:14px 0 26px}
+.hero h1{font-size:1.7rem;font-weight:800;letter-spacing:-.02em}
+.hero p{color:var(--muted);margin-top:8px;font-size:.98rem;line-height:1.7;max-width:520px;margin-inline:auto}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px;box-shadow:0 1px 3px rgba(22,35,59,.05);
+}
+.inputRow{position:relative;display:flex;align-items:center}
+#pw{
+  width:100%;padding:15px 52px 15px 16px;font-size:1.05rem;
+  border:1.5px solid var(--line);border-radius:12px;background:#fbfdff;color:var(--ink);
+  transition:border-color .15s;font-family:inherit;
+}
+html[dir="rtl"] #pw{padding:15px 16px 15px 52px}
+#pw:focus{outline:none;border-color:var(--accent)}
+#pw::placeholder{color:#9db0c8}
+#eyeBtn{
+  position:absolute;inset-inline-end:8px;background:none;border:none;cursor:pointer;
+  font-size:1.15rem;padding:8px;border-radius:8px;color:var(--muted);
+}
+#eyeBtn:hover{background:var(--accent-soft)}
+.privacyHint{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:.82rem;color:var(--muted)}
+.privacyHint .dot{width:8px;height:8px;border-radius:50%;background:var(--c3);flex:none}
+/* meter */
+.meterWrap{margin-top:20px}
+.meterLabels{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+#verdict{font-weight:800;font-size:1.1rem}
+#entropyTag{font-size:.8rem;color:var(--muted)}
+.meter{height:10px;border-radius:999px;background:#edf2f8;overflow:hidden}
+#meterFill{height:100%;width:0%;border-radius:999px;transition:width .35s ease,background .35s ease;background:var(--c2)}
+.crackRow{display:flex;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
+.crackBox{flex:1;min-width:150px;background:#fbfdff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.crackBox .k{font-size:.76rem;color:var(--muted);margin-bottom:4px}
+.crackBox .v{font-weight:700;font-size:.95rem}
+/* breach */
+#breachBox{
+  margin-top:20px;border-radius:12px;padding:16px;border:1px solid var(--line);
+  display:none;line-height:1.7;font-size:.95rem;
+}
+#breachBox.ok{background:#eefbf1;border-color:#bfe8cb;color:#0b5a2a}
+#breachBox.bad{background:#fdeeee;border-color:#f5c6c0;color:#8f1d12}
+#breachBox.info{background:var(--accent-soft);border-color:#c3dafd;color:#174a94}
+#breachBox .title{font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.hashNote{font-size:.76rem;color:var(--muted);margin-top:8px;word-break:break-all;font-family:Consolas,monospace;direction:ltr;text-align:start}
+/* checklist */
+.section{margin-top:22px}
+.section h2{font-size:.95rem;font-weight:700;color:var(--muted);margin-bottom:12px;text-transform:none}
+ul.checks{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ul.checks li{
+  display:flex;align-items:center;gap:9px;background:#fbfdff;border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;font-size:.88rem;transition:border-color .2s;
+}
+ul.checks li .ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.7rem;flex:none;background:#eef2f8;color:#9db0c8}
+ul.checks li.pass{border-color:#bfe8cb}
+ul.checks li.pass .ic{background:var(--c3);color:#fff}
+ul.checks li.fail .ic{background:#f0dcd8;color:var(--c0)}
+@media(max-width:560px){ul.checks{grid-template-columns:1fr}}
+/* suggestions */
+#tips{list-style:none;display:grid;gap:8px}
+#tips li{
+  display:flex;gap:9px;background:#fff8e6;border:1px solid #f3e3ac;color:#6b5300;
+  border-radius:10px;padding:10px 12px;font-size:.88rem;line-height:1.6;
+}
+#tips li::before{content:"💡";flex:none}
+.emptyState{color:var(--muted);font-size:.88rem;text-align:center;padding:6px}
+/* footer */
+footer{text-align:center;padding:26px 0 8px;color:var(--muted);font-size:.8rem;line-height:1.8}
+footer a{color:var(--accent);text-decoration:none}
+.badgeRow{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.badge{font-size:.72rem;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 11px;color:var(--muted)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="logo">🛡️</span><span data-i18n="brand">فاحص كلمات المرور</span></div>
+    <button id="langToggle" type="button">English</button>
+  </header>
+
+  <section class="hero">
+    <h1 data-i18n="h1">هل كلمة مرورك آمنة فعلًا؟</h1>
+    <p data-i18n="sub">تحليل كامل للقوة + فحص التسريبات المعروفة. كل شيء يحدث على جهازك — كلمة المرور لا تغادر متصفحك أبدًا.</p>
+  </section>
+
+  <div class="card">
+    <div class="inputRow">
+      <input id="pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-ph="ph" placeholder="اكتب كلمة المرور هنا…">
+      <button id="eyeBtn" type="button" aria-label="show">👁️</button>
+    </div>
+    <div class="privacyHint"><span class="dot"></span><span data-i18n="privacy">خصوصية تامة: التحليل محلي 100%، وفحص التسريب يستخدم أول 5 رموز من البصمة فقط (k-anonymity).</span></div>
+
+    <div class="meterWrap">
+      <div class="meterLabels">
+        <span id="verdict">—</span>
+        <span id="entropyTag"></span>
+      </div>
+      <div class="meter"><div id="meterFill"></div></div>
+      <div class="crackRow">
+        <div class="crackBox"><div class="k" data-i18n="crackOnline">اختراق عبر الإنترنت (100 محاولة/ث)</div><div class="v" id="crackOnline">—</div></div>
+        <div class="crackBox"><div class="k" data-i18n="crackOffline">اختراق أوفلاين (١٠ مليار/ث)</div><div class="v" id="crackOffline">—</div></div>
+      </div>
+    </div>
+
+    <div id="breachBox"></div>
+
+    <div class="section">
+      <h2 data-i18n="checksTitle">معايير الفحص</h2>
+      <ul class="checks" id="checks"></ul>
+    </div>
+
+    <div class="section" id="tipsSection">
+      <h2 data-i18n="tipsTitle">اقتراحات للتحسين</h2>
+      <ul id="tips"><li class="emptyState" data-i18n="tipsEmpty">اكتب كلمة مرور لتظهر الاقتراحات.</li></ul>
+    </div>
+  </div>
+
+  <footer>
+    <div data-i18n="madeBy">صُنع بواسطة <a href="https://minasar326-rgb.github.io/portfolio/" target="_blank" rel="noopener">مينا صارياني</a> — مشروع أمن سيبراني</div>
+    <div class="badgeRow">
+      <span class="badge" data-i18n="b1">بدون خوادم</span>
+      <span class="badge" data-i18n="b2">تحليل محلي</span>
+      <span class="badge">k-anonymity · HIBP</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ============ i18n ============ */
+const STR = {
+ar:{
+  brand:"فاحص كلمات المرور", h1:"هل كلمة مرورك آمنة فعلًا؟",
+  sub:"تحليل كامل للقوة + فحص التسريبات المعروفة. كل شيء يحدث على جهازك — كلمة المرور لا تغادر متصفحك أبدًا.",
+  ph:"اكتب كلمة المرور هنا…",
+  privacy:"خصوصية تامة: التحليل محلي 100%، وفحص التسريب يستخدم أول 5 رموز من البصمة فقط (k-anonymity).",
+  crackOnline:"اختراق عبر الإنترنت (100 محاولة/ث)", crackOffline:"اختراق أوفلاين (١٠ مليار محاولة/ث)",
+  checksTitle:"معايير الفحص", tipsTitle:"اقتراحات للتحسين", tipsEmpty:"اكتب كلمة مرور لتظهر الاقتراحات.",
+  madeBy:"صُنع بواسطة", b1:"بدون خوادم", b2:"تحليل محلي",
+  v0:"ضعيفة جدًا", v1:"ضعيفة", v2:"متوسطة", v3:"قوية", v4:"قوية جدًا", vempty:"—",
+  entropy:"الإنتروبيا التقديرية:",
+  bits:"بت", bitsShort:"بت",
+  breachChecking:"جارٍ فحص قواعد التسريبات…",
+  breachSafe:"غير موجودة في التسريبات المعروفة",
+  breachSafeSub:"لم تظهر كلمة المرور هذه في أي تسريب مسجل لدى HaveIBeenPwned.",
+  breachBad:"موجودة في تسريبات معروفة!",
+  breachBadSub:"ظهرت كلمة المرور هذه {n} مرة في تسريبات بيانات مسربة. غيّرها فورًا في كل مكان استخدمتها فيه.",
+  breachErr:"تعذر فحص التسريبات (تحقق من الاتصال). تقييم القوة أعلاه ما زال صالحًا.",
+  hashSent:"البادئة المُرسلة للفحص (5 رموز فقط من بصمة SHA-1):",
+  chkLen8:"8 أحرف على الأقل", chkLen12:"12 حرفًا على الأقل", chkUpper:"حرف كبير (A-Z)",
+  chkLower:"حرف صغير (a-z)", chkDigit:"رقم (0-9)", chkSymbol:"رمز خاص (!@#…)",
+  chkCommon:"ليست كلمة شائعة", chkPattern:"بدون أنماط متوقعة",
+  t_common:"هذه الكلمة من أكثر كلمات المرور شيوعًا — المهاجمون يجربونها أولًا.",
+  t_len:"ازدد الطول: كل حرف إضافي يضاعف صعوبة الاختراق. استهدف 14+ حرفًا.",
+  t_mix:"اخلط أنواع الأحرف: كبيرة وصغيرة وأرقام ورموز.",
+  t_seq:"تجنب التسلسلات مثل 1234 أو abcd أو qwerty.",
+  t_rep:"تجنب تكرار نفس الحرف (مثل aaaa أو 1111).",
+  t_date:"تجنب التواريخ والسنوات (مثل 1990 أو 2020) — يسهل تخمينها.",
+  t_word:"تجنب الكلمات الحقيقية حتى مع استبدال الحروف (p@ssw0rd معروفة للمهاجمين).",
+  t_breach:"هذه الكلمة مسربة بالفعل — غيّرها فورًا في كل الحسابات التي تستخدمها فيها.",
+  t_good:"ممتازة! استخدم مدير كلمات مرور لتحفظ كلمة مختلفة لكل حساب.",
+  seconds:"ثوانٍ", minutes:"دقائق", hours:"ساعات", days:"أيام", months:"شهور", years:"سنوات",
+  centuries:"قرون", forever:"أطول من عمر الكون", instant:"لحظيًا"
+},
+en:{
+  brand:"Password Auditor", h1:"Is your password actually safe?",
+  sub:"Full strength analysis + known-breach check. Everything happens on your device — your password never leaves your browser.",
+  ph:"Type a password here…",
+  privacy:"Fully private: analysis is 100% local, and the breach check sends only the first 5 characters of the hash (k-anonymity).",
+  crackOnline:"Online attack (100 guesses/s)", crackOffline:"Offline attack (10 billion guesses/s)",
+  checksTitle:"Checks", tipsTitle:"How to improve", tipsEmpty:"Type a password to see suggestions.",
+  madeBy:"Built by", b1:"No servers", b2:"Local analysis",
+  v0:"Very weak", v1:"Weak", v2:"Fair", v3:"Strong", v4:"Very strong", vempty:"—",
+  entropy:"Estimated entropy:",
+  bits:"bits", bitsShort:"bits",
+  breachChecking:"Checking breach databases…",
+  breachSafe:"Not found in known breaches",
+  breachSafeSub:"This password does not appear in any breach recorded by HaveIBeenPwned.",
+  breachBad:"Found in known breaches!",
+  breachBadSub:"This password has appeared {n} times in leaked data. Change it everywhere you use it, now.",
+  breachErr:"Could not reach the breach database (check your connection). The strength score above is still valid.",
+  hashSent:"Prefix sent for the check (first 5 chars of the SHA-1 hash only):",
+  chkLen8:"At least 8 characters", chkLen12:"At least 12 characters", chkUpper:"Uppercase letter (A-Z)",
+  chkLower:"Lowercase letter (a-z)", chkDigit:"Digit (0-9)", chkSymbol:"Symbol (!@#…)",
+  chkCommon:"Not a common password", chkPattern:"No predictable patterns",
+  t_common:"This is one of the most common passwords — attackers try it first.",
+  t_len:"Make it longer: every extra character multiplies the effort to crack it. Aim for 14+.",
+  t_mix:"Mix character types: upper, lower, digits and symbols.",
+  t_seq:"Avoid sequences like 1234, abcd or qwerty.",
+  t_rep:"Avoid repeating the same character (like aaaa or 1111).",
+  t_date:"Avoid dates and years (like 1990 or 2020) — easy to guess.",
+  t_word:"Avoid real words even with letter swaps (p@ssw0rd is well known to attackers).",
+  t_breach:"This password is already leaked — change it everywhere you use it, now.",
+  t_good:"Excellent! Use a password manager to keep a different password for every account.",
+  seconds:"seconds", minutes:"minutes", hours:"hours", days:"days", months:"months", years:"years",
+  centuries:"centuries", forever:"longer than the age of the universe", instant:"instant"
+}};
+let lang="ar";
+function T(k){return STR[lang][k]||k}
+
+/* ============ common passwords (top list, l33t-normalized forms) ============ */
+const COMMON = new Set(("password,123456,123456789,12345,12345678,qwerty,1234567,111111,1234567890,123123,abc123,1234,password1,iloveyou,1q2w3e4r,000000,qwerty123,zaq12wsx,dragon,sunshine,princess,letmein,654321,monkey,27653,1qaz2wsx,123321,qwertyuiop,superman,asdfghjkl,passw0rd,master,hello,freedom,whatever,qazwsx,trustno1,starwars,football,baseball,welcome,admin,login,solo,shadow,ashley,michael,ninja,mustang,password123,charlie,aa123456,donald,jordan,hunter,jennifer,flower,hottie,loveme,zaq1zaq1,123qwe,987654321,123456a,1q2w3e,qwerty1,abcd1234,p@ssw0rd,pa$$w0rd,p@ssword,passw0rd!,1234567891,112233,121212,123123123,555555,666666,7777777,888888,999999,12345678910,qazwsxedc,zxcvbnm,asdfgh,poiuyt,mnbvcxz,computer,samsung,galaxy,android,oppo,iphone,mobile,google,facebook,instagram,whatsapp,youtube,twitter,tiktok,snapchat,messi,ronaldo,neymar,mohamed,ahmed,mahmoud,mostafa,youssef,omar,ali,hassan,hussein,ibrahim,karim,tarek,sara,marina,mariam,fatma,eslam,emad,mina,peter,bishoy,kirolos,michael1,jesus,godisgood,allah,bismillah,iloveallah,mido010,0101010,0100000,01010101010,0123456789,01234567890,0123456789,a123456,a1234567,aaa123,abc12345,abcd123,asd123,asd12345,asdasd,asdasd123,asdf1234,1a2b3c,1a2b3c4d,1q2w3e4r5t,1q2w3e4r5t6y,q1w2e3r4,q1w2e3r4t5,qwerty12345,qwerty123456,qwertyuiop123,zxcvbnm123,159753,147258,147258369,25802580,369258147,741852963,852456,963852741,010203040506,102030,10203040,11223344,1122334455,123654,123698745,123789,124578,131313,141414,151515,161616,171717,181818,191919,202020,212121,222222,232323,242424,252525,292929,303030,313131,323232,333333,343434,353535,363636,373737,383838,393939,404040,414141,424242,434343,444444,454545,464646,474747,484848,494949,505050,515151,525252,535353,545454,565656,575757,585858,595959,606060,616161,626262,636363,646464,656565,676767,686868,696969,707070,717171,727272,737373,747474,757575,767676,787878,797979,808080,818181,828282,838383,848484,858585,868686,878787,898989,909090,919191,929292,939393,949494,959595,969696,979797,989898,987654,98765432,87654321,7654321,54321,4321,321,11111111,22222222,33333333,44444444,55555555,66666666,77777777,88888888,99999999,00000000,0000000000,100100,200200,300300,110110,120120,101010,20202020,30303030,40404040,50505050,90909090,1234321,123454321,12345654321,111222,111222333,12121212,1231231234,1234512345,159357,357159,753951,951753,456789,567890,678901,789012,890123,901234,a1b2c3,a1b2c3d4,z1x2c3,z1x2c3v4,qwer1234,asdf1234,zxcv1234,poiu1234,lkjh1234,mnbv1234,1qaz2wsx3edc,qaz123,wsx123,edc123,rfv123,qweasd,qweasd123,qweasdzxc,asdzxc,qazwsx123,wsxedc,edcrfv,rfvtgb,tgbyhn,yhnujm,qwertyuiopasdfghjklzxcvbnm,lovely,beauty,baby,babygirl,angel,angels,lovers,love123,loveme123,iloveyou123,iloveyou1,forever,friends,family,mother,father,brother,sister,husband,wife,boss,king,queen,prince,princess1,knight,warrior,legend,hero,super,superman1,batman,spiderman,ironman,thor,hulk,avengers,pokemon,pikachu,naruto,dragonball,harrypotter,gameofthrones,music,guitar,piano,rock,metal,rap,hiphop,dance,party,money,cash,dollar,rich,millionaire,success,winner,champion,lucky,lucky7,lucky123,happy,happy123,smile,summer,winter,spring,autumn,monday,friday,sunday,january,february,march,april,june,july,august,september,october,november,december,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026,1990,1991,1992,1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,1980,1981,1982,1983,1984,1985,1986,1987,1988,1989,1970,1975,egypt,egypt123,cairo,cairo123,alexandria,giza,minya,aswan,luxor,ahly,zamalek,alahly,alzamalek,barcelona,realmadrid,liverpool,manutd,chelsea,arsenal,juventus,bayern,psg,milan,inter,madrid,cr7,messi10,salah,salah11,mosalah,ramadan,kareem,mohamed123,ahmed123,ali123,omar123,sara123,mariam123,fatma123,hassan123,hussein123,ibrahim123,mahmoud123,mostafa123,youssef123,karim123,tarek123,amr123,khaled123,wael123,hany123,sherif123,tamer123,hossam123,samir123,samih123,said123,samy123,adel123,ashraf123,atef123,basma123,dina123,dalia123,donia123,eman123,esraa123,heba123,hoda123,iman123,lamia123,mai123,manar123,maha123,mona123,nada123,nancy123,nesma123,noha123,nora123,omnia123,rana123,rania123,reem123,rim123,salma123,samar123,samia123,soha123,sondos123,wafaa123,yasmin123,yomna123,zeina123,fady123,george123,maged123,makram123,milad123,nader123,raouf123,sameh123,wagih123,yasser123,gamal123,galal123,refaat123,rizk123,saber123,shawky123,ramy123,reda123,saad123,taher123,zaki123,ziad123").split(","));
+/* l33t + common suffix variants get generated at check time */
+
+/* ============ analysis engine ============ */
+const L33T = {"@":"a","4":"a","8":"b","(":"c","<":"c","3":"e","6":"g","9":"g","1":"i","!":"i","|":"i","0":"o","$":"s","5":"s","+":"t","7":"t","2":"z","%":"x","#":"h"};
+function normalizeL33t(s){return s.toLowerCase().split("").map(c=>L33T[c]||c).join("");}
+
+const KB_ROWS = ["qwertyuiop","asdfghjkl","zxcvbnm","1234567890","`1234567890-=","qwertzuiop","azertyuiop"];
+const ALPHA = "abcdefghijklmnopqrstuvwxyz";
+const DIGITS = "0123456789";
+
+function longestSequenceRun(pw){
+  let best=0, cur=1;
+  for(let i=1;i<pw.length;i++){
+    const a=pw.charCodeAt(i-1), b=pw.charCodeAt(i);
+    if(b===a+1 || b===a-1){cur++;best=Math.max(best,cur);}else cur=1;
+  }
+  return best;
+}
+function longestRepeatRun(pw){
+  let best=0,cur=1;
+  for(let i=1;i<pw.length;i++){
+    if(pw[i]===pw[i-1]){cur++;best=Math.max(best,cur);}else cur=1;
+  }
+  return best;
+}
+function keyboardWalks(pw){
+  const s=pw.toLowerCase();let found=[];
+  for(const row of KB_ROWS){
+    for(let len=4;len<=Math.min(row.length,s.length);len++){
+      for(let i=0;i+len<=row.length;i++){
+        const seg=row.slice(i,i+len);
+        if(s.includes(seg)||s.includes([...seg].reverse().join(""))){found.push(seg);}
+      }
+    }
+  }
+  return found;
+}
+function hasDatePattern(pw){
+  if(/(19|20)\d{2}/.test(pw)) return true;          // year
+  if(/(0[1-9]|[12]\d|3[01])(0[1-9]|1[0-2])/.test(pw) && /\d{6,8}/.test(pw)) return true; // ddmm
+  return false;
+}
+function isCommonVariant(pw){
+  const base=normalizeL33t(pw);
+  const strip=base.replace(/[^a-z]/g,"");
+  const stripTrail=base.replace(/[!@#$%^&*._-]+$/,"").replace(/\d+$/,"");
+  const cands=[base,strip,stripTrail,base.replace(/[!@#$%^&*._-]+$/,"")];
+  return cands.some(c=>c.length>=3 && COMMON.has(c));
+}
+function poolSize(pw){
+  let p=0;
+  if(/[a-z]/.test(pw))p+=26;
+  if(/[A-Z]/.test(pw))p+=26;
+  if(/[0-9]/.test(pw))p+=10;
+  if(/[^a-zA-Z0-9]/.test(pw))p+=33;
+  if(/[\u0600-\u06FF]/.test(pw))p+=36; // Arabic letters
+  return p;
+}
+function analyze(pw){
+  const len=pw.length;
+  const common=isCommonVariant(pw);
+  const seqRun=longestSequenceRun(pw);
+  const repRun=longestRepeatRun(pw);
+  const walks=keyboardWalks(pw);
+  const date=hasDatePattern(pw);
+  const pool=poolSize(pw);
+
+  // raw entropy from pool
+  let entropy = len>0 && pool>0 ? len*Math.log2(pool) : 0;
+
+  // penalties: each predictable structure reduces effective randomness
+  let penalties=[];
+  if(common) penalties.push(0.55);
+  if(seqRun>=3) penalties.push(Math.min(0.25, 0.06*(seqRun-2)));
+  if(repRun>=3) penalties.push(Math.min(0.3, 0.08*(repRun-2)));
+  if(walks.length) penalties.push(Math.min(0.3, 0.08*walks.length));
+  if(date) penalties.push(0.2);
+  // low unique-character ratio penalty
+  const uniq=new Set(pw).size;
+  if(len>=6 && uniq/len < 0.4) penalties.push(0.2);
+  const penalty=Math.min(0.85, penalties.reduce((a,b)=>a+b,0));
+  const effEntropy=entropy*(1-penalty);
+
+  // score 0-4
+  let score;
+  if(len===0) score=-1;
+  else if(common || effEntropy<28) score=0;
+  else if(effEntropy<45) score=1;
+  else if(effEntropy<65) score=2;
+  else if(effEntropy<85) score=3;
+  else score=4;
+  if(!common && len>=8 && score<1 && effEntropy>=28) score=1;
+
+  const guesses=Math.pow(2,effEntropy)/2; // average
+  return {len,common,seqRun,repRun,walks,date,pool,entropy:Math.round(entropy),effEntropy:Math.round(effEntropy),score,guesses,
+    hasUpper:/[A-Z]/.test(pw),hasLower:/[a-z]/.test(pw),hasDigit:/[0-9]/.test(pw),hasSymbol:/[^a-zA-Z0-9\s]/.test(pw)};
+}
+
+function fmtTime(seconds){
+  if(seconds<1) return T("instant");
+  const u=[[1,"seconds"],[60,"minutes"],[3600,"hours"],[86400,"days"],[2592000,"months"],[31536000,"years"],[3153600000,"centuries"]];
+  let val=seconds,lab="seconds";
+  for(let i=u.length-1;i>=0;i--){ if(seconds>=u[i][0]){val=seconds/u[i][0];lab=u[i][1];break;} }
+  if(lab==="centuries" && val>14000) return T("forever");
+  const n=val>=100?Math.round(val):val>=10?Math.round(val):Math.round(val*10)/10;
+  return `~${n} ${T(lab)}`;
+}
+
+/* ============ UI wiring ============ */
+const $=id=>document.getElementById(id);
+const pwEl=$("pw"), verdictEl=$("verdict"), meterEl=$("meterFill"), entEl=$("entropyTag");
+const COLORS=["var(--c0)","var(--c1)","var(--c2)","var(--c3)","var(--c4)"];
+
+function renderChecks(a){
+  const items=[
+    ["chkLen8",a.len>=8],["chkLen12",a.len>=12],["chkUpper",a.hasUpper],["chkLower",a.hasLower],
+    ["chkDigit",a.hasDigit],["chkSymbol",a.hasSymbol],["chkCommon",!a.common],
+    ["chkPattern",!(a.seqRun>=4||a.repRun>=3||a.walks.length>0||a.date)]
+  ];
+  $("checks").innerHTML=items.map(([k,ok])=>
+    `<li class="${ok?"pass":"fail"}"><span class="ic">${ok?"✓":"✗"}</span><span>${T(k)}</span></li>`).join("");
+}
+function renderTips(a,breachCount){
+  const tips=[];
+  if(a.len===0){$("tips").innerHTML=`<li class="emptyState">${T("tipsEmpty")}</li>`;return;}
+  if(a.common)tips.push("t_common");
+  if(a.len<14)tips.push("t_len");
+  if(!(a.hasUpper&&a.hasLower&&a.hasDigit&&a.hasSymbol))tips.push("t_mix");
+  if(a.seqRun>=4||a.walks.length)tips.push("t_seq");
+  if(a.repRun>=3)tips.push("t_rep");
+  if(a.date)tips.push("t_date");
+  if(/^[a-zA-Z@$!0-9]+$/.test(pwEl.value)&&isCommonVariant(pwEl.value))tips.push("t_word");
+  if(breachCount>0)tips.push("t_breach");
+  if(!tips.length)tips.push("t_good");
+  $("tips").innerHTML=[...new Set(tips)].map(k=>`<li>${T(k)}</li>`).join("");
+}
+function renderScore(a){
+  if(a.len===0){
+    verdictEl.textContent=T("vempty");verdictEl.style.color="var(--muted)";
+    meterEl.style.width="0%";entEl.textContent="";
+    $("crackOnline").textContent="—";$("crackOffline").textContent="—";
+    return;
+  }
+  verdictEl.textContent=T("v"+a.score);
+  verdictEl.style.color=COLORS[a.score];
+  meterEl.style.width=((a.score+1)*20)+"%";
+  meterEl.style.background=COLORS[a.score];
+  entEl.textContent=T("entropy")+" "+a.effEntropy+" "+T("bitsShort");
+  $("crackOnline").textContent=fmtTime(a.guesses/100);
+  $("crackOffline").textContent=fmtTime(a.guesses/1e10);
+}
+
+/* breach check (k-anonymity) */
+let breachTimer=null, lastHash=null, lastBreach=-2; // -2 unchecked, -1 error, 0 safe, >0 count
+async function sha1hex(str){
+  const buf=await crypto.subtle.digest("SHA-1",new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
+}
+async function breachCheck(pw){
+  const box=$("breachBox");
+  if(!pw){box.style.display="none";lastBreach=-2;return;}
+  box.className="info";box.style.display="block";
+  box.innerHTML=`<div class="title">⏳ ${T("breachChecking")}</div>`;
+  try{
+    const hash=await sha1hex(pw);
+    if(pw!==pwEl.value)return; // stale
+    lastHash=hash;
+    const prefix=hash.slice(0,5),suffix=hash.slice(5);
+    const res=await fetch("https://api.pwnedpasswords.com/range/"+prefix,{headers:{"Add-Padding":"true"}});
+    if(!res.ok)throw new Error("http "+res.status);
+    const text=await res.text();
+    if(pw!==pwEl.value)return; // stale
+    let count=0;
+    for(const line of text.split("\n")){
+      const [suf,c]=line.trim().split(":");
+      if(suf===suffix){count=parseInt(c,10)||0;break;}
+    }
+    lastBreach=count;
+    const note=`<div class="hashNote">${T("hashSent")} ${prefix}…</div>`;
+    if(count>0){
+      box.className="bad";
+      box.innerHTML=`<div class="title">⚠️ ${T("breachBad")}</div><div>${T("breachBadSub").replace("{n}","<b>"+count.toLocaleString()+"</b>")}</div>`+note;
+    }else{
+      box.className="ok";
+      box.innerHTML=`<div class="title">✅ ${T("breachSafe")}</div><div>${T("breachSafeSub")}</div>`+note;
+    }
+  }catch(e){
+    lastBreach=-1;
+    box.className="info";
+    box.innerHTML=`<div class="title">ℹ️</div><div>${T("breachErr")}</div>`;
+  }
+  renderTips(analyze(pwEl.value),Math.max(0,lastBreach));
+}
+
+let curA=null;
+function onInput(){
+  const pw=pwEl.value;
+  curA=analyze(pw);
+  renderScore(curA);
+  renderChecks(curA);
+  renderTips(curA,Math.max(0,lastBreach));
+  clearTimeout(breachTimer);
+  if(pw){$("breachBox").className="info";$("breachBox").style.display="block";$("breachBox").innerHTML=`<div class="title">⏳ ${T("breachChecking")}</div>`;
+    breachTimer=setTimeout(()=>breachCheck(pw),650);
+  }else{$("breachBox").style.display="none";lastBreach=-2;}
+}
+pwEl.addEventListener("input",onInput);
+$("eyeBtn").addEventListener("click",()=>{
+  pwEl.type=pwEl.type==="password"?"text":"password";
+  $("eyeBtn").textContent=pwEl.type==="password"?"👁️":"🙈";
+  pwEl.focus();
+});
+
+/* language */
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  $("langToggle").textContent=lang==="ar"?"English":"العربية";
+  document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=T(el.dataset.i18n);});
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>{el.placeholder=T(el.dataset.i18nPh);});
+  // re-render dynamic parts
+  if(curA){renderScore(curA);renderChecks(curA);renderTips(curA,Math.max(0,lastBreach));}
+  else{renderChecks({len:0,common:false,seqRun:0,repRun:0,walks:[],date:false,hasUpper:false,hasLower:false,hasDigit:false,hasSymbol:false});}
+  if(pwEl.value&&lastBreach>=-1){breachCheck(pwEl.value);}
+}
+$("langToggle").addEventListener("click",()=>{lang=lang==="ar"?"en":"ar";applyLang();});
+applyLang();
+</script>
+</body>
+</html>
