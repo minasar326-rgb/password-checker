@@ -129,9 +129,21 @@ footer a{color:var(--accent);text-decoration:none}
       </div>
       <div class="meter"><div id="meterFill"></div></div>
       <div class="crackRow">
-        <div class="crackBox"><div class="k" data-i18n="crackOnline">اختراق عبر الإنترنت (100 محاولة/ث)</div><div class="v" id="crackOnline">—</div></div>
-        <div class="crackBox"><div class="k" data-i18n="crackOffline">اختراق أوفلاين (١٠ مليار/ث)</div><div class="v" id="crackOffline">—</div></div>
+        <div class="crackBox"><div class="k" data-i18n="scnThr">عبر الإنترنت مقيّد (100 محاولة/ساعة)</div><div class="v" id="crackThr">—</div></div>
+        <div class="crackBox"><div class="k" data-i18n="scnUnth">عبر الإنترنت غير مقيّد (10 محاولات/ث)</div><div class="v" id="crackOnline">—</div></div>
+        <div class="crackBox"><div class="k" data-i18n="scnSlow">أوفلاين — bcrypt (١٠ آلاف/ث)</div><div class="v" id="crackSlow">—</div></div>
+        <div class="crackBox"><div class="k" data-i18n="scnFast">أوفلاين — MD5 سريع (١٠ مليارات/ث)</div><div class="v" id="crackOffline">—</div></div>
       </div>
+    </div>
+
+    <div class="section" id="compSection">
+      <h2 data-i18n="compTitle">تحليل تركيب كلمة المرور</h2>
+      <div id="comp" class="compGrid"></div>
+    </div>
+
+    <div class="section" id="patSection">
+      <h2 data-i18n="patTitle">الأنماط المكتشفة</h2>
+      <ul class="checks" id="patterns"></ul>
     </div>
 
     <div id="breachBox"></div>
@@ -166,7 +178,15 @@ ar:{
   sub:"تحليل كامل للقوة + فحص التسريبات المعروفة. كل شيء يحدث على جهازك — كلمة المرور لا تغادر متصفحك أبدًا.",
   ph:"اكتب كلمة المرور هنا…",
   privacy:"خصوصية تامة: التحليل محلي 100%، وفحص التسريب يستخدم أول 5 رموز من البصمة فقط (k-anonymity).",
-  crackOnline:"اختراق عبر الإنترنت (100 محاولة/ث)", crackOffline:"اختراق أوفلاين (١٠ مليار محاولة/ث)",
+  scnThr:"عبر الإنترنت مقيّد (100 محاولة/ساعة)", scnUnth:"عبر الإنترنت غير مقيّد (10 محاولات/ث)",
+  scnSlow:"أوفلاين — بصمة بطيئة bcrypt (١٠ آلاف/ث)", scnFast:"أوفلاين — بصمة سريعة MD5 (١٠ مليارات/ث)",
+  compTitle:"تحليل تركيب كلمة المرور", patTitle:"الأنماط المكتشفة", patNone:"لا توجد أنماط متوقعة — ممتاز.",
+  cLower:"أحرف صغيرة", cUpper:"أحرف كبيرة", cDigit:"أرقام", cSymbol:"رموز خاصة", cOther:"أحرف أخرى",
+  pool:"مجموعة الأحرف الممكنة", uniqR:"نسبة الأحرف الفريدة", guess:"عدد التخمينات المُقدَّر",
+  pCommon:"كلمة شائعة أو تنويع عليها (استبدال حروف/لاحقة)", pSeq:"تسلسل متتابع بطول {n} حروف",
+  pRep:"تكرار نفس الحرف {n} مرات متتالية", pWalk:"مسار لوحة مفاتيح: {w}", pDate:"يحتوي تاريخًا أو سنة",
+  pUniq:"نسبة أحرف فريدة منخفضة ({n}%)",
+  t_uniq:"نوّع الأحرف أكثر — كثرة التكرار تقلل العشوائية الفعلية.",
   checksTitle:"معايير الفحص", tipsTitle:"اقتراحات للتحسين", tipsEmpty:"اكتب كلمة مرور لتظهر الاقتراحات.",
   madeBy:"صُنع بواسطة", b1:"بدون خوادم", b2:"تحليل محلي",
   v0:"ضعيفة جدًا", v1:"ضعيفة", v2:"متوسطة", v3:"قوية", v4:"قوية جدًا", vempty:"—",
@@ -199,7 +219,15 @@ en:{
   sub:"Full strength analysis + known-breach check. Everything happens on your device — your password never leaves your browser.",
   ph:"Type a password here…",
   privacy:"Fully private: analysis is 100% local, and the breach check sends only the first 5 characters of the hash (k-anonymity).",
-  crackOnline:"Online attack (100 guesses/s)", crackOffline:"Offline attack (10 billion guesses/s)",
+  scnThr:"Online, throttled (100 guesses/hour)", scnUnth:"Online, unthrottled (10 guesses/s)",
+  scnSlow:"Offline — slow hash bcrypt (10k guesses/s)", scnFast:"Offline — fast hash MD5 (10B guesses/s)",
+  compTitle:"Password composition breakdown", patTitle:"Detected patterns", patNone:"No predictable patterns — great.",
+  cLower:"lowercase", cUpper:"UPPERCASE", cDigit:"digits", cSymbol:"symbols", cOther:"other characters",
+  pool:"Possible character pool", uniqR:"Unique-character ratio", guess:"Estimated guesses",
+  pCommon:"A common password or a variant of one (l33t/suffix)", pSeq:"Character sequence {n} long",
+  pRep:"Same character repeated {n} times", pWalk:"Keyboard walk: {w}", pDate:"Contains a date or year",
+  pUniq:"Low unique-character ratio ({n}%)",
+  t_uniq:"Vary the characters more — heavy repetition cuts real randomness.",
   checksTitle:"Checks", tipsTitle:"How to improve", tipsEmpty:"Type a password to see suggestions.",
   madeBy:"Built by", b1:"No servers", b2:"Local analysis",
   v0:"Very weak", v1:"Weak", v2:"Fair", v3:"Strong", v4:"Very strong", vempty:"—",
@@ -332,8 +360,22 @@ function analyze(pw){
   if(!common && len>=8 && score<1 && effEntropy>=28) score=1;
 
   const guesses=Math.pow(2,effEntropy)/2; // average
+  const cls={lower:0,upper:0,digit:0,symbol:0,other:0};
+  for(const c of pw){
+    if(/[a-z]/.test(c))cls.lower++;else if(/[A-Z]/.test(c))cls.upper++;
+    else if(/[0-9]/.test(c))cls.digit++;else if(/[^\s]/.test(c)&&/[^a-zA-Z0-9\u0600-\u06FF]/.test(c))cls.symbol++;else cls.other++;
+  }
+  const uniqRatio=len?uniq/len:0;
+  const patterns=[];
+  if(common)patterns.push(["pCommon",{}]);
+  if(seqRun>=3)patterns.push(["pSeq",{n:seqRun}]);
+  if(repRun>=3)patterns.push(["pRep",{n:repRun}]);
+  for(const w of walks.slice(0,3))patterns.push(["pWalk",{w:w}]);
+  if(date)patterns.push(["pDate",{}]);
+  if(len>=6&&uniqRatio<0.4)patterns.push(["pUniq",{n:Math.round(uniqRatio*100)}]);
   return {len,common,seqRun,repRun,walks,date,pool,entropy:Math.round(entropy),effEntropy:Math.round(effEntropy),score,guesses,
-    hasUpper:/[A-Z]/.test(pw),hasLower:/[a-z]/.test(pw),hasDigit:/[0-9]/.test(pw),hasSymbol:/[^a-zA-Z0-9\s]/.test(pw)};
+    cls,uniqRatio,patterns,
+    hasUpper:cls.upper>0,hasLower:cls.lower>0,hasDigit:cls.digit>0,hasSymbol:cls.symbol>0};
 }
 
 function fmtTime(seconds){
@@ -369,6 +411,7 @@ function renderTips(a,breachCount){
   if(a.seqRun>=4||a.walks.length)tips.push("t_seq");
   if(a.repRun>=3)tips.push("t_rep");
   if(a.date)tips.push("t_date");
+  if(a.len>=6&&a.uniqRatio<0.4)tips.push("t_uniq");
   if(/^[a-zA-Z@$!0-9]+$/.test(pwEl.value)&&isCommonVariant(pwEl.value))tips.push("t_word");
   if(breachCount>0)tips.push("t_breach");
   if(!tips.length)tips.push("t_good");
@@ -379,6 +422,8 @@ function renderScore(a){
     verdictEl.textContent=T("vempty");verdictEl.style.color="var(--muted)";
     meterEl.style.width="0%";entEl.textContent="";
     $("crackOnline").textContent="—";$("crackOffline").textContent="—";
+    $("crackThr").textContent="—";$("crackSlow").textContent="—";
+    $("comp").innerHTML="";$("patterns").innerHTML="";
     return;
   }
   verdictEl.textContent=T("v"+a.score);
@@ -386,8 +431,19 @@ function renderScore(a){
   meterEl.style.width=((a.score+1)*20)+"%";
   meterEl.style.background=COLORS[a.score];
   entEl.textContent=T("entropy")+" "+a.effEntropy+" "+T("bitsShort");
-  $("crackOnline").textContent=fmtTime(a.guesses/100);
-  $("crackOffline").textContent=fmtTime(a.guesses/1e10);
+  $("crackThr").textContent=fmtTime(a.guesses*36);      // 100/hour
+  $("crackOnline").textContent=fmtTime(a.guesses/10);    // 10/s
+  $("crackSlow").textContent=fmtTime(a.guesses/1e4);     // bcrypt-class
+  $("crackOffline").textContent=fmtTime(a.guesses/1e10); // fast-hash rig
+  const rows=[["cLower",a.cls.lower],["cUpper",a.cls.upper],["cDigit",a.cls.digit],["cSymbol",a.cls.symbol],["cOther",a.cls.other]];
+  let g=a.guesses, gl=g>=1e15?(g.toExponential(1)):Math.round(g).toLocaleString();
+  $("comp").innerHTML=rows.map(([k,n])=>`<div class="compCell"><b>${n}</b><span>${T(k)}</span></div>`).join("")
+    +`<div class="compCell"><b>${a.pool}</b><span>${T("pool")}</span></div>`
+    +`<div class="compCell"><b>${Math.round(a.uniqRatio*100)}%</b><span>${T("uniqR")}</span></div>`
+    +`<div class="compCell"><b>${gl}</b><span>${T("guess")}</span></div>`;
+  $("patterns").innerHTML=a.patterns.length
+    ? a.patterns.map(([k,v])=>`<li class="fail"><span class="ic">⚠</span><span>${T(k).replace("{n}",v.n!==undefined?v.n:"").replace("{w}",v.w||"")}</span></li>`).join("")
+    : `<li class="pass"><span class="ic">✓</span><span>${T("patNone")}</span></li>`;
 }
 
 /* breach check (k-anonymity) */
@@ -460,7 +516,8 @@ function applyLang(){
   document.querySelectorAll("[data-i18n-ph]").forEach(el=>{el.placeholder=T(el.dataset.i18nPh);});
   // re-render dynamic parts
   if(curA){renderScore(curA);renderChecks(curA);renderTips(curA,Math.max(0,lastBreach));}
-  else{renderChecks({len:0,common:false,seqRun:0,repRun:0,walks:[],date:false,hasUpper:false,hasLower:false,hasDigit:false,hasSymbol:false});}
+  else{renderChecks({len:0,common:false,seqRun:0,repRun:0,walks:[],date:false,hasUpper:false,hasLower:false,hasDigit:false,hasSymbol:false});
+    $("comp").innerHTML="";$("patterns").innerHTML="";}
   if(pwEl.value&&lastBreach>=-1){breachCheck(pwEl.value);}
 }
 $("langToggle").addEventListener("click",()=>{lang=lang==="ar"?"en":"ar";applyLang();});
