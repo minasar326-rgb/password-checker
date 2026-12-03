@@ -275,11 +275,17 @@ function hasDatePattern(pw){
   return false;
 }
 function isCommonVariant(pw){
-  const base=normalizeL33t(pw);
-  const strip=base.replace(/[^a-z]/g,"");
-  const stripTrail=base.replace(/[!@#$%^&*._-]+$/,"").replace(/\d+$/,"");
-  const cands=[base,strip,stripTrail,base.replace(/[!@#$%^&*._-]+$/,"")];
-  return cands.some(c=>c.length>=3 && COMMON.has(c));
+  const raw=pw.toLowerCase();
+  const l33t=normalizeL33t(pw);
+  const cands=new Set();
+  for(const v of [raw,l33t]){
+    cands.add(v);
+    cands.add(v.replace(/[!@#$%^&*._-]+$/,"").replace(/\d+$/,""));
+    cands.add(v.replace(/[^a-z]/g,""));
+    // strip a trailing digit run from the RAW form only (digits may be intentional, e.g. name+year)
+  }
+  cands.add(raw.replace(/\d+$/,""));
+  return [...cands].some(c=>c.length>=3 && COMMON.has(c));
 }
 function poolSize(pw){
   let p=0;
